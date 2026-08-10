@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/clipvo/schemas/config.schema.json",
+  "title": "ClipVO Scene Config",
+  "description": "One file = one tier-1 scene submitted for one video. A single video may have many of these files, one per distinct scene someone has sectioned.",
+  "type": "object",
+  "required": ["schema_version", "video", "scene"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+
+    "video": {
+      "type": "object",
+      "description": "Identity of the SOURCE VIDEO. video_id is the true identity key; title/duration are fuzzy lookup keys used only to find/assign a video_id, never used as the identity itself.",
+      "required": ["video_id", "title", "duration_seconds"],
+      "properties": {
+        "video_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Stable UUID minted the first time any scene config is submitted for this source video. Persists across all future configs for the same video, even if later submitters type the title slightly differently or their file has a slightly different runtime."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title as entered by the submitter (display form, not normalized)."
+        },
+        "duration_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Total duration of the uploaded file at submission time, used for fuzzy matching (+/- tolerance) against other submissions."
+        },
+        "audio_fingerprint": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "Reserved for a future Chromaprint/fpcalc fingerprint of the full audio track. Always null in the MVP. Present now so a later fingerprint-based matcher does not require a schema migration."
+        }
+      }
+    },
+
+    "scene": {
+      "type": "object",
+      "description": "The tier-1 scene range, in ORIGINAL video time (seconds from the start of the full source video), plus its tier-2 sub-cuts.",
+      "required": ["scene_id", "tier1_start_seconds", "tier1_end_seconds", "subcuts"],
+      "properties": {
+        "scene_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Identity of THIS scene config, scoped within video_id. Two overlapping submissions for 'the same' scene from different users get different scene_ids and both surface as separate options -- they are never silently merged."
+        },
+        "label": {
+          "type": ["string", "null"],
+          "description": "Optional human label, e.g. 'Scene 10 - rooftop confrontation'."
+        },
+        "tier1_start_seconds": { "type": "number", "minimum": 0 },
+        "tier1_end_seconds": { "type": "number", "minimum": 0 },
+        "transcribed": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether the Transcribe toggle was ON when this scene was authored."
+        },
+        "transcript_strategy": {
+          "type": ["string", "null"],
+          "enum": ["scene_level", "per_subcut", null],
+          "description": "How transcription was performed, see roadmap notes. 'scene_level' (recommended default): whole tier-1 range transcribed once with word-level timestamps, then sliced per sub-cut. 'per_subcut': each sub-cut transcribed independently."
+        },
+        "subcuts": {
+          "type": "array",
+          "description": "Tier-2 sub-cuts, in ORIGINAL video time. Ordered by start_seconds by convention but consumers should sort defensively.",
+          "items": {
+            "type": "object",
+            "required": ["subcut_id", "start_seconds", "end_seconds"],
+            "properties": {
+              "subcut_id": { "type": "string", "format": "uuid" },
+              "label": { "type": ["string", "null"] },
+              "start_seconds": { "type": "number", "minimum": 0 },
+              "end_seconds": { "type": "number", "minimum": 0 },
+              "transcript": {
+                "type": ["string", "null"],
+                "description": "Plain-text line for this sub-cut. Null if Transcribe was OFF."
+              },
+              "words": {
+                "type": ["array", "null"],
+                "description": "Optional word-level timestamps (original video time) within this sub-cut, kept so text can be re-sliced without re-running inference if sub-cut boundaries are edited later.",
+                "items": {
+                  "type": "object",
+                  "required": ["w", "start", "end"],
+                  "properties": {
+                    "w": { "type": "string" },
+                    "start": { "type": "number" },
+                    "end": { "type": "number" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "submission": {
+      "type": "object",
+      "properties": {
+        "submitted_at": { "type": "string", "format": "date-time" },
+        "app": { "type": "string", "enum": ["desktop", "web"] },
+        "app_version": { "type": "string" }
+      }
+    }
+  }
+}

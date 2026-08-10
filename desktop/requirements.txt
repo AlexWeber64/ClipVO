@@ -1,0 +1,20 @@
+customtkinter>=5.2
+python-vlc>=3.0.20000
+keyboard>=0.13.5
+sounddevice>=0.4.6
+soundfile>=0.12.1
+imageio-ffmpeg>=0.5.1
+faster-whisper>=1.0
+
+# Also required, not via pip:
+#   VLC media player installed on Windows (provides libvlc.dll / libvlccore.dll
+#   that python-vlc binds to) -> https://www.videolan.org/vlc/
+#   A working microphone, for the "Record VO" feature (uses your system's
+#   default input device via sounddevice/PortAudio).
+#   Internet access the first time you transcribe with a given model size --
+#   faster-whisper downloads the CTranslate2-converted model (~150-500MB)
+#   from the Hugging Face hub once, then caches it in ~/.cache/huggingface.
+#
+# CUDA is used automatically if an NVIDIA GPU + driver is present; otherwise
+# this falls back to CPU with int8 quantization (e.g. on this ThinkPad's
+# Intel Arc GPU, which ctranslate2 doesn't support -- CPU is expected here).

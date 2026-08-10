@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/clipvo/schemas/index.schema.json",
+  "title": "ClipVO Config Index",
+  "description": "Denormalized manifest of every scene config in the repo. Fetched once (via raw GitHub content or a CDN mirror) so clients can auto-match, scene-suggest, and search without hitting the GitHub API.",
+  "type": "object",
+  "required": ["schema_version", "generated_at", "entries"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "video_id",
+          "video_title",
+          "video_duration_seconds",
+          "scene_id",
+          "tier1_start_seconds",
+          "tier1_end_seconds",
+          "config_path"
+        ],
+        "properties": {
+          "video_id": { "type": "string", "description": "Joins to video.video_id in the config file. This, not title/duration, is the real video identity." },
+          "video_title": { "type": "string" },
+          "video_duration_seconds": { "type": "number" },
+          "video_audio_fingerprint": { "type": ["string", "null"], "default": null },
+          "scene_id": { "type": "string" },
+          "scene_label": { "type": ["string", "null"] },
+          "tier1_start_seconds": { "type": "number" },
+          "tier1_end_seconds": { "type": "number" },
+          "subcut_count": { "type": "integer", "minimum": 0 },
+          "transcribed": { "type": "boolean" },
+          "config_path": {
+            "type": "string",
+            "description": "Repo-relative path, e.g. configs/<video_id>/<scene_id>.json"
+          },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}
